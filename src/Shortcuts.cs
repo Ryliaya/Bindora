@@ -58,7 +58,6 @@ namespace MacroForge
                 Def("moveup", "Move Step Up", "Editing Steps", Keys.Control | Keys.Up, false, false, delegate { MoveSel(-1); }),
                 Def("movedown", "Move Step Down", "Editing Steps", Keys.Control | Keys.Down, false, false, delegate { MoveSel(1); }),
 
-                Def("tracker", "Mouse Tracker", "Tools & Help", Keys.Control | Keys.T, false, true, delegate { ShowTracker(); }),
                 Def("compact", "Compact Mode (Play Only)", "Tools & Help", Keys.Control | Keys.Shift | Keys.M, false, true, delegate { EnterCompact(); }),
                 Def("darkmode", "Dark Mode On / Off", "Tools & Help", Keys.Control | Keys.Shift | Keys.D, false, true, delegate { ToggleDark(); }),
                 Def("guide", "User Guide", "Tools & Help", Keys.F1, false, true, delegate { HelpForm.ShowHelp(this); }),

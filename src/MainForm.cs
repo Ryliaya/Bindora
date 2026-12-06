@@ -34,7 +34,7 @@ namespace MacroForge
         public string StartupFile;
 
         const int HK_REC = 1, HK_PLAY = 2, HK_STOP = 3;
-        public const string Version = "1.6";
+        public const string Version = "1.7";
         const string FileFilter = "All macros (*.mfm;*.mcr;*.rec)|*.mfm;*.mcr;*.rec|Bindora macros (*.mfm)|*.mfm|Macro Recorder macros (*.mcr)|*.mcr|TinyTask recordings (*.rec)|*.rec|All files|*.*";
 
         public MainForm()
@@ -205,7 +205,6 @@ namespace MacroForge
             miDark.Checked = cfg.DarkMode;
             miHotkeyPanel = Toggle("Show &Hotkeys Panel", () => cfg.ShowHotkeys, v => { cfg.ShowHotkeys = v; UpdateHotkeyPanelVisibility(); });
             var tools = Sub("&Tools",
-                MS("Mouse &Tracker", "tracker", Icons.Tracker),
                 MI("Mouse &Path Viewer", delegate { new PathViewer(macro).Show(this); }),
                 new ToolStripSeparator(),
                 Sub("&Movement",
@@ -269,12 +268,10 @@ namespace MacroForge
             var save = TB("Save", Icons.Save, "Save (Ctrl+S)", delegate { Save(false); });
             var exe = TB("Export EXE", Icons.Export, "Export this macro as a stand-alone program", delegate { CompileExe(); });
             var settings = TB("", Icons.Settings, "Settings && hotkeys", delegate { ShowSettings(); });
-            var track = TB("Tracker", Icons.Tracker, "Mouse tracker", delegate { ShowTracker(); });
             settings.Alignment = ToolStripItemAlignment.Right;
             hotkeysBtn = TB("Hotkeys", null, "Show or hide the hotkeys panel", delegate { cfg.ShowHotkeys = !cfg.ShowHotkeys; cfg.Save(); UpdateHotkeyPanelVisibility(); });
             hotkeysBtn.DisplayStyle = ToolStripItemDisplayStyle.Text;
             hotkeysBtn.Alignment = ToolStripItemAlignment.Right;
-            track.Alignment = ToolStripItemAlignment.Right;
             compactBtn = TB("Compact", Icons.Compact, "Compact mode: shrink to a small window that plays the macro with hotkeys", delegate { EnterCompact(); });
             compactBtn.Alignment = ToolStripItemAlignment.Right;
             darkBtn = TB("", Icons.Moon, "Dark mode", delegate { ToggleDark(); });
@@ -290,7 +287,7 @@ namespace MacroForge
                 undoBtn, redoBtn,
                 new ToolStripSeparator(),
                 open, save, exe,
-                settings, darkBtn, hotkeysBtn, track, compactBtn });
+                settings, darkBtn, hotkeysBtn, compactBtn });
             Controls.Add(ts);
         }
 

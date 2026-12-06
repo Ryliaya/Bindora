@@ -1,6 +1,6 @@
 ; Bindora installer (Inno Setup)
 #define AppName "Bindora"
-#define AppVersion "1.6"
+#define AppVersion "1.7"
 #define AppExe "Bindora.exe"
 
 [Setup]

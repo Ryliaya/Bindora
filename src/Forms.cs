@@ -460,7 +460,8 @@ namespace MacroForge
         Keys playKey, stopKey;
         bool dark, onTop = true;
         readonly Label lblStatus, lblInfo, lblWarn;
-        readonly ListView hkList;
+        readonly Button bPlay, bStop;
+        readonly ToolTip tips = new ToolTip();
         readonly CheckBox cDark, cTop;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         string lastMsg = "", result = "", hotkeyProblem = "";
@@ -518,74 +519,46 @@ namespace MacroForge
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
             var ic = Ui.AppIcon(); if (ic != null) Icon = ic;
 
-            int w = Ui.S(330);
-            var root = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(Ui.S(14), Ui.S(12), Ui.S(14), Ui.S(12)) };
+            // Small window: Play / Stop on top, and one row of options underneath.
+            // Hotkeys can't be changed here: compact mode uses the ones set in the full window,
+            // and an exported program keeps the ones it was exported with.
+            var root = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(Ui.S(10), Ui.S(10), Ui.S(10), Ui.S(8)) };
 
-            var title = new Label { Text = name, AutoSize = true, MaximumSize = new Size(w, 0), Font = new Font("Segoe UI", 12f, FontStyle.Bold), ForeColor = Color.FromArgb(33, 37, 41), Margin = new Padding(0) };
-            lblInfo = new Label
+            var row1 = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            bPlay = new Button { Text = " Play", Image = Icons.Play, TextImageRelation = TextImageRelation.ImageBeforeText, Width = Ui.S(84), Height = Ui.S(28), Margin = new Padding(0, 0, Ui.S(6), 0) };
+            bStop = new Button { Text = " Stop", Image = Icons.Stop, TextImageRelation = TextImageRelation.ImageBeforeText, Width = Ui.S(84), Height = Ui.S(28), Margin = new Padding(0), Enabled = false };
+            bPlay.Click += delegate { StartPlaying(); };
+            bStop.Click += delegate { StopPlaying(); };
+            row1.Controls.Add(bPlay);
+            row1.Controls.Add(bStop);
+
+            lblStatus = new Label();   // not shown: the title bar says when it is playing
+            lblInfo = new Label();
+            lblWarn = new Label { AutoSize = true, MaximumSize = new Size(Ui.S(300), 0), ForeColor = Color.FromArgb(185, 60, 40), Margin = new Padding(0, Ui.S(6), 0, 0), Visible = false };
+
+            var row2 = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, Ui.S(8), 0, 0) };
+            if (restore != null)
             {
-                Text = macro.Steps.Count + (macro.Steps.Count == 1 ? " step" : " steps") + (macro.Forever ? "  ·  repeats forever" : macro.Loops > 1 ? "  ·  repeats " + macro.Loops + " times" : "") +
-                       (Math.Abs(macro.Speed - 1) > 0.001 ? "  ·  speed " + macro.Speed.ToString("0.##") + "×" : ""),
-                AutoSize = true, ForeColor = Color.FromArgb(105, 112, 124), Margin = new Padding(0, Ui.S(2), 0, Ui.S(10)),
-            };
-
-            lblStatus = new Label { AutoSize = false, Width = w, Height = Ui.S(36), ForeColor = Color.FromArgb(33, 37, 41), Margin = new Padding(0, Ui.S(2), 0, Ui.S(4)) };
-            lblWarn = new Label { AutoSize = true, MaximumSize = new Size(w, 0), ForeColor = Color.FromArgb(185, 60, 40), Margin = new Padding(0, 0, 0, Ui.S(8)), Visible = false };
-
-            // hotkeys panel, same idea as the one in Bindora
-            var hk = new Panel { Width = w, BackColor = Color.FromArgb(248, 249, 251), Padding = new Padding(Ui.S(8)), Margin = new Padding(0) };
-            var hkTitle = new Label { Text = "HOTKEYS", Dock = DockStyle.Top, Height = Ui.S(20), Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(90, 96, 108) };
-            var hkNote = new Label { Text = "These work in every program. Double-click one to change it: any key, with Ctrl, Alt and / or Shift.", Dock = DockStyle.Top, Height = Ui.S(34), ForeColor = Color.FromArgb(95, 100, 110) };
-            hkList = new ListView
-            {
-                Dock = DockStyle.Top, Height = Ui.S(46), View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false,
-                HeaderStyle = ColumnHeaderStyle.None, BorderStyle = BorderStyle.FixedSingle, Scrollable = false,
-            };
-            hkList.Columns.Add("Action", w - Ui.S(16) - Ui.S(130));
-            hkList.Columns.Add("Keys", Ui.S(126));
-            hkList.DoubleClick += delegate { ChangeHotkey(); };
-            hkList.KeyDown += delegate(object o, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { ChangeHotkey(); e.Handled = true; } };
-            var hkButtons = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false, Padding = new Padding(0, Ui.S(6), 0, 0) };
-            var change = new Button { Text = "Change...", AutoSize = true };
-            change.Click += delegate { if (hkList.SelectedIndices.Count == 0 && hkList.Items.Count > 0) hkList.Items[0].Selected = true; ChangeHotkey(); };
-            var reset = new Button { Text = "Reset", AutoSize = true };
-            reset.Click += delegate
-            {
-                playKey = defPlay; stopKey = defStop;
-                SaveSettings(); RegisterKeys(); RefreshHotkeys();
-            };
-            hkButtons.Controls.Add(change);
-            hkButtons.Controls.Add(reset);
-            hk.Controls.Add(hkButtons);
-            hk.Controls.Add(hkList);
-            hk.Height = Ui.S(16) + hkList.Height + Ui.S(40);   // just the list and its buttons, no heading text
-
-            var opts = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, Ui.S(10), 0, 0) };
-            cDark = new CheckBox { Text = "Dark mode", AutoSize = true, Checked = dark, Margin = new Padding(0, 0, Ui.S(18), 0) };
-            cTop = new CheckBox { Text = "Always on top", AutoSize = true, Checked = onTop, Margin = new Padding(0) };
+                var full = new Button { Text = " Full Window", Image = Icons.Edit, TextImageRelation = TextImageRelation.ImageBeforeText, AutoSize = true, Height = Ui.S(26), Margin = new Padding(0, 0, Ui.S(10), 0) };
+                full.Click += delegate { Restoring = true; Close(); };
+                tips.SetToolTip(full, "Bring back the full Bindora window");
+                row2.Controls.Add(full);
+            }
+            cDark = new CheckBox { Text = "Dark mode", AutoSize = true, Checked = dark, Margin = new Padding(0, Ui.S(4), Ui.S(10), 0) };
+            cTop = new CheckBox { Text = "Always on top", AutoSize = true, Checked = onTop, Margin = new Padding(0, Ui.S(4), 0, 0) };
             cDark.CheckedChanged += delegate
             {
                 dark = cDark.Checked; Theme.Dark = dark; SaveSettings();
+                bPlay.Image = Icons.ForCurrentTheme(bPlay.Image) ?? bPlay.Image;
+                bStop.Image = Icons.ForCurrentTheme(bStop.Image) ?? bStop.Image;
                 if (appCfg != null) Theme.ApplyAll(); else Theme.Apply(this);
-                RefreshHotkeys();
             };
             cTop.CheckedChanged += delegate { onTop = cTop.Checked; TopMost = onTop; SaveSettings(); };
-            opts.Controls.Add(cDark);
-            opts.Controls.Add(cTop);
+            row2.Controls.Add(cDark);
+            row2.Controls.Add(cTop);
 
-            // no name / step count / status text: just the hotkeys, to keep the window small.
-            // The title bar shows the macro's name and whether it is playing.
-            root.Controls.AddRange(new Control[] { lblWarn, hk, opts });
-            if (restore != null)
-            {
-                var full = new Button
-                {
-                    Text = "  Restore Full Window", Image = Icons.Edit, TextImageRelation = TextImageRelation.ImageBeforeText,
-                    Width = w, Height = Ui.S(32), Margin = new Padding(0, Ui.S(12), 0, 0),
-                };
-                full.Click += delegate { Restoring = true; Close(); };
-                root.Controls.Add(full);
-            }
+            root.Controls.AddRange(new Control[] { row1, lblWarn, row2 });
+
             Controls.Add(root);
 
             RefreshHotkeys();
@@ -600,12 +573,10 @@ namespace MacroForge
                 if (!File.Exists(SettingsPath)) return;
                 foreach (var line in File.ReadAllLines(SettingsPath))
                 {
-                    int eq = line.IndexOf('='), v;
+                    int eq = line.IndexOf('=');
                     if (eq < 0) continue;
                     string k = line.Substring(0, eq), val = line.Substring(eq + 1);
-                    if (k == "PlayKey" && int.TryParse(val, out v)) playKey = (Keys)v;
-                    else if (k == "StopKey" && int.TryParse(val, out v)) stopKey = (Keys)v;
-                    else if (k == "Dark") dark = val == "1";
+                    if (k == "Dark") dark = val == "1";
                     else if (k == "OnTop") onTop = val == "1";
                 }
             }
@@ -633,43 +604,8 @@ namespace MacroForge
 
         void RefreshHotkeys()
         {
-            int sel = hkList.SelectedIndices.Count > 0 ? hkList.SelectedIndices[0] : -1;
-            hkList.BeginUpdate();
-            hkList.Items.Clear();
-            foreach (var row in new[] { new KeyValuePair<string, Keys>("Play / Stop", playKey), new KeyValuePair<string, Keys>("Stop", stopKey) })
-            {
-                var it = new ListViewItem(row.Key);
-                it.SubItems.Add(KeyText(row.Value));
-                it.UseItemStyleForSubItems = false;
-                it.SubItems[1].Font = new Font(hkList.Font, FontStyle.Bold);
-                if ((row.Value & Keys.KeyCode) == Keys.None) it.SubItems[1].ForeColor = Color.Gray;
-                hkList.Items.Add(it);
-            }
-            if (sel >= 0 && sel < hkList.Items.Count) hkList.Items[sel].Selected = true;
-            hkList.EndUpdate();
-        }
-
-        void ChangeHotkey()
-        {
-            if (hkList.SelectedIndices.Count == 0) return;
-            bool isPlay = hkList.SelectedIndices[0] == 0;
-            Keys current = isPlay ? playKey : stopKey;
-            Keys def = isPlay ? defPlay : defStop;
-            Keys? chosen = HotkeyDialog.Ask(this, isPlay ? "Play / Stop" : "Stop", current, def, true);
-            if (!chosen.HasValue || chosen.Value == current) return;
-            Keys k = chosen.Value;
-            Keys other = isPlay ? stopKey : playKey;
-            if ((k & Keys.KeyCode) != Keys.None && k == other)
-            {
-                var r = MessageBox.Show(this, KeyText(k) + " is already used for \"" + (isPlay ? "Stop" : "Play / Stop") + "\".\n\nUse it here instead? (The other one will have no hotkey.)",
-                    "Hotkey in use", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (r != DialogResult.Yes) return;
-                if (isPlay) stopKey = Keys.None; else playKey = Keys.None;
-            }
-            if (isPlay) playKey = k; else stopKey = k;
-            SaveSettings();
-            RegisterKeys();
-            RefreshHotkeys();
+            tips.SetToolTip(bPlay, (playKey & Keys.KeyCode) != Keys.None ? "Play (" + KeyText(playKey) + ")" : "Play");
+            tips.SetToolTip(bStop, (stopKey & Keys.KeyCode) != Keys.None ? "Stop (" + KeyText(stopKey) + ")" : "Stop");
         }
 
         void RegisterKeys()
@@ -678,7 +614,7 @@ namespace MacroForge
             if (!Hotkeys.Register(Handle, HK_PLAY, playKey)) bad.Add(KeyText(playKey));
             if (!Hotkeys.Register(Handle, HK_STOP, stopKey)) bad.Add(KeyText(stopKey));
             hotkeyProblem = bad.Count == 0 ? "" : string.Join(" and ", bad.ToArray()) + (bad.Count == 1 ? " is" : " are") +
-                " already used by another program" + (appCfg != null ? "" : " (maybe Bindora)") + ". Pick another hotkey.";
+                " already used by another program" + (appCfg != null ? ". Change it in the full window." : " (maybe Bindora). Use the Play and Stop buttons, or close the other program.");
             UpdateUi();
         }
 
@@ -707,21 +643,8 @@ namespace MacroForge
         void UpdateUi()
         {
             bool running = player != null && player.IsRunning;
-            string text;
-            if (running)
-            {
-                string w = player.Waiting;
-                text = !string.IsNullOrEmpty(w) ? w : "Playing step " + (player.CurrentStep + 1) + " of " + macro.Steps.Count +
-                    (macro.Forever ? "  (repeat " + player.CurrentLoop + ")" : macro.Loops > 1 ? "  (repeat " + player.CurrentLoop + " of " + macro.Loops + ")" : "");
-                if (lastMsg.Length > 0) text += "\n" + lastMsg;
-            }
-            else
-            {
-                text = (result.Length > 0 ? result + " " : "") + ((playKey & Keys.KeyCode) != Keys.None
-                    ? "Press " + KeyText(playKey) + " to play" + ((stopKey & Keys.KeyCode) != Keys.None ? ", " + KeyText(stopKey) + " to stop." : " or stop.")
-                    : "Set a Play / Stop hotkey below to play the macro.");
-            }
-            if (lblStatus.Text != text) lblStatus.Text = text;
+            bPlay.Enabled = !running;
+            bStop.Enabled = running;
             string caption = name + (running ? " - Playing" : "") + " - Bindora";
             if (Text != caption) Text = caption;
             if (lblWarn.Text != hotkeyProblem) lblWarn.Text = hotkeyProblem;
@@ -799,14 +722,13 @@ RECORD AND PLAY
     Start at  starts playing at a set time of day
 
   File > Export as Program (.exe) turns a macro into a stand-alone program.
-  It opens a small player that plays and stops with its own hotkeys (they
-  work in every program). Double-click a hotkey there to change it.
+  It opens a small player with Play and Stop buttons. Its hotkeys (they work
+  in every program) are the ones Bindora had when you exported it.
 
 COMPACT MODE
   The Compact button on the toolbar (or Ctrl+Shift+M) shrinks Bindora to
-  the small hotkey player window that exported programs use. Click ""Restore
-  Full Window"" to get the editor back. Closing the small window closes
-  Bindora.
+  the small player window that exported programs use. Click ""Full Window""
+  to get the editor back. Closing the small window closes Bindora.
 
 DARK MODE
   Tools > Dark Mode, the moon button on the toolbar, or Ctrl+Shift+D.
@@ -876,9 +798,8 @@ CHASE NEAREST ENEMY
   Tips: use ""Only inside an area"" to skip the game's menus and minimap, and
   raise ""Ignore things closer than"" if it chases your own name tag.
 
-TRACKING MOVEMENT
-  Tools > Mouse Tracker shows the live X / Y position, the color under the
-  mouse, speed, distance and a trail. Log spots and insert them as steps.
+MOUSE MOVEMENT
+  The bottom-right corner shows the mouse's X / Y position.
   Tools > Mouse Path Viewer draws the macro's path, with a slider to replay it.
   Tools > Movement and Tools > Timing clean up recordings.
 

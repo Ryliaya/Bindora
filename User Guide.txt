@@ -1,4 +1,4 @@
-Bindora 1.6
+Bindora 1.7
 Free macro recorder and automation tool for Windows
 ===================================================
 
@@ -29,7 +29,7 @@ MENUS
                Open Program ..... open a program, file or website
   Record     What gets recorded (movement, clicks, scroll, keys, timing).
   Playback   Play, play from a step, stop, game mode.
-  Tools      Mouse tracker, mouse path viewer, movement and timing clean-up.
+  Tools      Mouse path viewer, movement and timing clean-up.
   Help       The full user guide (F1).
 
 PLAYBACK BAR (under the toolbar)

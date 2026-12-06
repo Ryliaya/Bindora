@@ -45,7 +45,7 @@ Bindora records what you do with your mouse and keyboard and plays it back, as m
 
 ## Install
 
-1. Download **Bindora-Setup-1.6.exe** from the [Releases page](https://github.com/Ryliaya/Bindora/releases/latest).
+1. Download **Bindora-Setup-1.7.exe** from the [Releases page](https://github.com/Ryliaya/Bindora/releases/latest).
 2. Run it. If Windows SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
 3. Open Bindora from the Start menu or the desktop shortcut.
 
