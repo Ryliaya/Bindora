@@ -1,0 +1,46 @@
+Bindora 1.6
+Free macro recorder and automation tool for Windows
+===================================================
+
+GETTING STARTED
+  1. Press Record (F8) and do what you want repeated with your mouse and keyboard.
+  2. Press F8 again to stop. Your actions appear as a list of steps.
+  3. Press Play (F9) to replay them. F10 stops everything.
+
+HOTKEYS (work in any program - change them in Tools > Settings & Hotkeys)
+  F8   Start / stop recording
+  F9   Play / stop playback
+  F10  Stop everything
+
+MENUS
+  File       New, open and save macros, or export one as a stand-alone program (.exe)
+             that plays and stops with its own hotkeys.
+  Dark mode  Tools > Dark Mode, the moon button, or Ctrl+Shift+D.
+  Compact    The Compact toolbar button (Ctrl+Shift+M) shrinks to a hotkey player.
+  Edit       Undo, cut, copy, paste, delete, move and enable / disable steps.
+  Insert     Add steps by hand:
+               Mouse ............ click, press, hold, move, scroll
+               Keyboard ......... press, hold, repeat keys, type text
+               Wait ............. pause for a set time
+               Screen Detection . find an image, check a pixel color,
+                                  chase the nearest enemy, wait for a window
+               Flow Control ..... repeat blocks, run steps at the same time,
+                                  labels, go to, stop
+               Open Program ..... open a program, file or website
+  Record     What gets recorded (movement, clicks, scroll, keys, timing).
+  Playback   Play, play from a step, stop, game mode.
+  Tools      Mouse tracker, mouse path viewer, movement and timing clean-up.
+  Help       The full user guide (F1).
+
+PLAYBACK BAR (under the toolbar)
+  Speed      2 = twice as fast, 0.5 = half speed.
+  Repeat     How many times to play the whole macro, or Forever.
+  Start at   Start playing at a time of day.
+
+OLD MACROS
+  File > Open also reads Macro Recorder (.mcr) and TinyTask (.rec) files.
+
+GAMES
+  If a game ignores the keys, turn on Playback > Game Mode. Some games need
+  Bindora to be run as administrator. Some games don't allow macros or bots,
+  so check the game's rules first.
